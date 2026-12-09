@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.hashers import make_password, check_password
-from django.http import JsonResponse, HttpResponse, Http404
+from django.http import JsonResponse, HttpResponse, Http404, FileResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Sum, Count, Q, Window, F, Avg
 from django.db.models.functions import Rank
@@ -49,17 +49,13 @@ def build_grouped_results(subject_results):
         base = e.subject.name.replace(' PAPER 1', '').replace(' PAPER 2', '').replace(' PAPER 3', '').strip()
         e.paper_grade = get_grade(e.student_mark)
         groups[base].append(e)
-
     for base, papers in groups.items():
         marks = [p.student_mark or 0 for p in papers]
         avg = sum(marks) / len(marks) if marks else 0
         fg = get_grade(avg)
         grouped_results.append({
-            'subject': base,
-            'papers': papers,
-            'average': round(avg, 1),
-            'final_grade': fg,
-            'final_color': GRADE_COLORS.get(fg, 'black'),
+            'subject': base, 'papers': papers, 'average': round(avg, 1),
+            'final_grade': fg, 'final_color': GRADE_COLORS.get(fg, 'black'),
             'rowspan': len(papers),
         })
         final_grades.append({'subject': base, 'average': round(avg, 1), 'final_grade': fg})
@@ -85,25 +81,21 @@ def ranked_entries(form_number=None):
         out.append(s)
     return out
 
-# ---------- Static / Simple Pages ----------
+# ---------- Static / Simple ----------
 
 def results(request):
     subjects = Entry.objects.filter(student_mark__gte=50).values('subject').annotate(count=Count('subject')).order_by('-count')
-    passed_subjects_by_form = subjects[:20]
-    return render(request, 'main/res.html', {'passed_subjects_by_form': passed_subjects_by_form, 'subjects': subjects})
+    return render(request, 'main/res.html', {'passed_subjects_by_form': subjects[:20], 'subjects': subjects})
 
 def privacy_policy(request):
     return render(request, 'main/video_list.html', {
-        'APP_CREATED': '2026-01-10',
-        'last_updated': '2026-03-10',
-        'SILVER': "SilvertonTinotendaKuimba",
-        'App': 'E-RISE',
+        'APP_CREATED': '2026-01-10', 'last_updated': '2026-03-10',
+        'SILVER': "SilvertonTinotendaKuimba", 'App': 'E-RISE',
         'EMAIL': 'kuimbasilverton@gmail.com',
     })
 
 def ranking(request):
-    form_numbers = range(1, 5)
-    base_qs = Entry.objects.filter(form_number__in=form_numbers)
+    base_qs = Entry.objects.filter(form_number__in=range(1, 5))
     ranking_data = (
         base_qs.values('student_name', 'form_number', 'account')
         .annotate(
@@ -118,17 +110,13 @@ def ranking(request):
     return render(request, 'main/ranking.html', {'ranking_data': list(ranking_data)})
 
 def rankin(request):
-    context = {}
     keys = {1: 'ranking_data', 2: 'ranking_dat', 3: 'ranking_da', 4: 'ranking_d', 5: 'ranking_y', 6: 'ranking_'}
-    for form_num in range(1, 7):
-        context[keys[form_num]] = ranked_entries(form_num)
+    context = {keys[i]: ranked_entries(i) for i in range(1, 7)}
     return render(request, 'main/IQ.html', context)
 
 def rank(request):
-    context = {}
     keys = {1: 'ranking_data', 2: 'ranking_dat', 3: 'ranking_da', 4: 'ranking_d', 5: 'ranking_y', 6: 'ranking_'}
-    for form_num in range(1, 7):
-        context[keys[form_num]] = ranked_entries(form_num)
+    context = {keys[i]: ranked_entries(i) for i in range(1, 7)}
     return render(request, 'main/show_files.html', context)
 
 def math_solver_page(request):
@@ -142,10 +130,8 @@ def home(request):
     return render(request, 'main/splash_view.html')
 
 def biology(request):
-    logged_in_users = User.objects.all()
-    total_users = logged_in_users.count()
-    total_money = total_users * 5
-    return render(request, 'main/bio.html', {'logged_in_users': logged_in_users, 'total_users': total_users, 'total_money': total_money})
+    users = User.objects.all()
+    return render(request, 'main/bio.html', {'logged_in_users': users, 'total_users': users.count(), 'total_money': users.count() * 5})
 
 def premium_view(request):
     return render(request, 'main/premium.html')
@@ -177,14 +163,11 @@ def add_account(request):
 
 @login_required
 def balance(request):
-    # FIXED: Old code set balance=25 on every page load (free money bug)
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
     return render(request, 'main/balance.html', {'balance': profile.balance})
 
 @login_required
 def check_payment(request):
-    # FIXED: Old code made ANYONE premium for free just by visiting URL.
-    # Now: only staff can manually activate, real EcoCash verification goes here.
     if not request.user.is_staff:
         return JsonResponse({'status': 'error', 'message': 'Payment verification required. Contact admin.'}, status=403)
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -194,7 +177,6 @@ def check_payment(request):
 
 def friends_view(request):
     logged_in_users = User.objects.all().select_related('profile')
-    total_users = logged_in_users.count()
     ranking_data = (
         Entry.objects.filter(form_number__in=range(1, 5))
         .values('account')
@@ -203,14 +185,12 @@ def friends_view(request):
     )
     rank_dict = {}
     rank = 5.0
-    for student in ranking_data:
-        account = str(student['account'])
-        if account and account not in rank_dict:
-            rank_dict[account] = rank
+    for s in ranking_data:
+        acc = str(s['account'])
+        if acc and acc not in rank_dict:
+            rank_dict[acc] = rank
             rank -= 0.5
-    return render(request, 'main/friends.html', {
-        'logged_in_users': logged_in_users, 'total_users': total_users, 'rank_dict': rank_dict
-    })
+    return render(request, 'main/friends.html', {'logged_in_users': logged_in_users, 'total_users': logged_in_users.count(), 'rank_dict': rank_dict})
 
 @login_required
 def notifications_view(request):
@@ -220,7 +200,7 @@ def notifications_view(request):
 def privacy_view(request):
     return render(request, 'main/privacy.html')
 
-# ---------- Password Gate - FIXED: now uses DB, not hardcoded ----------
+# ---------- Password Gate ----------
 
 @csrf_exempt
 def password_gate_view(request):
@@ -231,12 +211,10 @@ def password_gate_view(request):
             return JsonResponse({'error': 'Invalid step'}, status=400)
         pw = request.POST.get('password', '')
         gate, _ = PasswordGate.objects.get_or_create(id=1)
-        # First time: gate has plain '123','456','789' - migrate to hashed
         passwords = [gate.password1, gate.password2, gate.password3]
         if step < 1 or step > 3:
             return JsonResponse({'error': 'Invalid step'}, status=400)
         stored = passwords[step - 1]
-        # Support both plain (old) and hashed (new)
         ok = (pw == stored) or check_password(pw, stored)
         if ok:
             return JsonResponse({'success': True})
@@ -249,7 +227,6 @@ def account_security_view(request):
         current_password = request.POST.get('password', '').strip()
         new_password = request.POST.get('new_password', '').strip()
         confirm_password = request.POST.get('confirm_password', '').strip()
-        # Check current - support plain + hashed
         if not (current_password == gate.password1 or check_password(current_password, gate.password1)):
             messages.error(request, "Wrong current password")
             return redirect('account_security')
@@ -268,13 +245,9 @@ def account_security_view(request):
         return redirect('account_security')
     return render(request, 'main/account_security.html')
 
-# ---------- Admin Danger - FIXED: was deleting ALL users ----------
-
 @login_required
 @user_passes_test(lambda u: u.is_staff)
 def dlete(request):
-    # Old code: logged_in_users.delete() deleted EVERY profile on POST
-    # Now: only deletes one user if ?id= passed, and only staff
     if request.method == 'POST':
         uid = request.POST.get('user_id')
         if uid:
@@ -300,14 +273,12 @@ def search_results(request):
     q = request.GET.get('q', '').strip()
     ranked_data = ranked_entries()
     results = [s for s in ranked_data if q.lower() in s['student_name'].lower()] if q else ranked_data
-
     rsults = Entry.objects.filter(student_name__icontains=q) if q else Entry.objects.none()
     chart_data = None
     student_name = None
     passed_subjects = failed_subjects = non_recorded_subjects = None
     final_grades = []
     grouped_results = []
-
     if q and rsults.exists():
         student_name = rsults[0].student_name
         subject_results = Entry.objects.filter(student_name=student_name).select_related('subject').order_by('id')
@@ -316,31 +287,21 @@ def search_results(request):
         failed_subjects = subject_results.filter(student_mark__lt=50)
         non_recorded_subjects = subject_results.filter(student_mark__isnull=True)
         grouped_results, final_grades = build_grouped_results(subject_results)
-
-        weeks = [0]
-        averages = [0]
-        cumulative_sum = 0
-        count = 0
+        weeks, averages, csum, cnt = [0], [0], 0, 0
         marks_list = [e.student_mark for e in subject_results if e.student_mark is not None]
         if marks_list:
             for mark in marks_list:
-                cumulative_sum += mark
-                count += 1
-                weeks.append(count)
-                averages.append(round(cumulative_sum / count, 2))
+                csum += mark; cnt += 1; weeks.append(cnt); averages.append(round(csum / cnt, 2))
         else:
-            weeks = [0, 1]
-            averages = [0, 1]
+            weeks, averages = [0, 1], [0, 1]
         chart_data = json.dumps({'labels': weeks, 'data': averages})
-
-    context = {
+    return render(request, 'main/search_results.html', {
         'results': results, 'query': q, 'rsults': rsults,
         'passed_subjects': passed_subjects, 'failed_subjects': failed_subjects,
         'non': non_recorded_subjects, 'student_name': student_name,
         'chart_data': chart_data, 'final_grades': final_grades,
         'grouped_results': grouped_results,
-    }
-    return render(request, 'main/search_results.html', context)
+    })
 
 def enter_marks(request, subject_id, form_number):
     subject = get_object_or_404(Subject, id=subject_id)
@@ -349,11 +310,7 @@ def enter_marks(request, subject_id, form_number):
         student_names = request.POST.getlist('student_name')
         marks = request.POST.getlist('marks')
         if len(student_names) != len(marks):
-            return render(request, 'main/enter_marks.html', {
-                'subject': subject, 'form': form_number,
-                'error': "Mismatch in number of students and marks",
-                'existing_marks': existing_marks
-            })
+            return render(request, 'main/enter_marks.html', {'subject': subject, 'form': form_number, 'error': "Mismatch in number of students and marks", 'existing_marks': existing_marks})
         for name, mark in zip(student_names, marks):
             if name.strip() == '':
                 continue
@@ -363,14 +320,9 @@ def enter_marks(request, subject_id, form_number):
                 continue
             if not (0 <= m <= 100):
                 continue
-            Entry.objects.update_or_create(
-                student_name=name.strip(), subject=subject, form_number=form_number,
-                defaults={'student_mark': m, 'account': 0}
-            )
+            Entry.objects.update_or_create(student_name=name.strip(), subject=subject, form_number=form_number, defaults={'student_mark': m, 'account': 0})
         return redirect('results')
-    return render(request, 'main/enter_marks.html', {
-        'subject': subject, 'form': form_number, 'existing_marks': existing_marks,
-    })
+    return render(request, 'main/enter_marks.html', {'subject': subject, 'form': form_number, 'existing_marks': existing_marks})
 
 def analysis(request):
     form_numbers = range(1, 7)
@@ -379,8 +331,7 @@ def analysis(request):
     for form_num in form_numbers:
         data[form_num] = {}
         for subject in subjects:
-            entries = Entry.objects.filter(subject=subject, form_number=form_num).select_related('subject').order_by('-id')[:200]
-            data[form_num][subject] = entries
+            data[form_num][subject] = Entry.objects.filter(subject=subject, form_number=form_num).select_related('subject').order_by('-id')[:200]
     return render(request, 'main/analysis.html', {'form_numbers': form_numbers, 'subjects': subjects, 'data': data})
 
 # ---------- Files / PDFs / Videos ----------
@@ -426,32 +377,21 @@ def search_fs(request):
         return render(request, 'main/qaw.html', {'student_name': student_name, 'form_number': form_number})
     return render(request, 'main/ranking.html', {'student_name': student_name, 'form_number': form_number, 'query': query})
 
-# --- BOOKHUB ---
+# --- BOOKHUB - DOWNLOAD STRAIGHT TO PHONE STORAGE ---
 def books_view(request):
     if request.GET.get('action') == 'download':
         pk = request.GET.get('id')
-        try:
-            doc = Document.objects.get(pk=pk)
-        except Document.DoesNotExist:
-            return HttpResponse("Book not found", status=404)
-
+        doc = get_object_or_404(Document, pk=pk)
         url = str(doc.file.url) if hasattr(doc.file, 'url') else str(doc.file)
-        allowed = ['gutenberg.org', 'openstax.org', 'openlibrary.org', 'archive.org', 'who.int', 'siyavula.com']
-        if url.startswith('/media/') or any(d in url for d in allowed):
-            try:
-                if url.startswith('/media/'):
-                    path = os.path.join(settings.MEDIA_ROOT, url.replace('/media/', ''))
-                    with open(path, 'rb') as f:
-                        data = f.read()
-                else:
-                    data = requests.get(url, timeout=30, headers={'User-Agent': 'Mozilla/5.0'}).content
-            except Exception:
-                return HttpResponse("Could not download, try again", status=500)
-            response = HttpResponse(data, content_type='application/pdf')
-            safe = "".join(c for c in str(doc.file) if c.isalnum() or c in (' ', '-', '_', '.')).strip()
-            response['Content-Disposition'] = f'attachment; filename="{safe}"'
-            return response
-        return HttpResponse("Not from a free source", status=403)
+        # S3 / external - redirect straight, no RAM used
+        if url.startswith('https://'):
+            return redirect(url)
+        # Local file - stream it
+        path = os.path.join(settings.MEDIA_ROOT, str(doc.file))
+        if not os.path.exists(path):
+            return HttpResponse("Book not found on server", status=404)
+        safe = "".join(c for c in str(doc.file) if c.isalnum() or c in (' ', '-', '_', '.')).strip()
+        return FileResponse(open(path, 'rb'), as_attachment=True, filename=safe or "book.pdf")
 
     q = request.GET.get('q', '')
     cat = request.GET.get('cat', '')
@@ -460,7 +400,6 @@ def books_view(request):
         files = files.filter(file__icontains=q)
     if cat:
         files = files.filter(file__icontains=cat)
-
     google_results = []
     if q and not files.exists():
         try:
@@ -469,23 +408,12 @@ def books_view(request):
                 info = item.get('volumeInfo', {})
                 access = item.get('accessInfo', {})
                 if access.get('pdf', {}).get('isAvailable'):
-                    google_results.append({
-                        'title': info.get('title'),
-                        'author': ', '.join(info.get('authors', [])),
-                        'cover': info.get('imageLinks', {}).get('thumbnail', ''),
-                    })
+                    google_results.append({'title': info.get('title'), 'author': ', '.join(info.get('authors', [])), 'cover': info.get('imageLinks', {}).get('thumbnail', '')})
         except Exception:
             pass
-
     return render(request, 'main/books.html', {
         'files': files, 'google_results': google_results, 'q': q, 'cat': cat,
-        'categories': [
-            ('textbook', 'School Textbooks'),
-            ('novel', 'Novels'),
-            ('religious', 'Religious'),
-            ('health', 'Health Assisting'),
-            ('motivating', 'Motivating'),
-        ]
+        'categories': [('textbook', 'School Textbooks'), ('novel', 'Novels'), ('religious', 'Religious'), ('health', 'Health Assisting'), ('motivating', 'Motivating')],
     })
 
 # ---------- Homework ----------
@@ -525,29 +453,24 @@ def make_homework_pdf(hw):
 @login_required
 def create_homework(request):
     if request.method == 'POST':
-        # FIXED: old code crashed if due_date empty / title missing
         title = request.POST.get('title', '').strip()
         if not title:
             messages.error(request, 'Title is required.')
             return render(request, 'main/create_homework.html')
-        due = request.POST.get('due_date') or None
         hw = Homework.objects.create(
-            teacher=request.user,
-            title=title,
+            teacher=request.user, title=title,
             subject=request.POST.get('subject', 'Mathematics'),
             grade=request.POST.get('grade', 'Form 1'),
             instructions=request.POST.get('instructions', ''),
             questions=request.POST.get('questions', ''),
-            due_date=due,
+            due_date=request.POST.get('due_date') or None,
         )
-        # If teacher uploaded PDF, keep it - don't overwrite
-        if not request.FILES.get('pdf_file'):
-            pdf_data = make_homework_pdf(hw)
-            filename = f"{hw.title.replace(' ', '_')}.pdf"
-            hw.pdf_file.save(filename, ContentFile(pdf_data))
+        if request.FILES.get('pdf_file'):
+            hw.pdf_file = request.FILES['pdf_file']
             hw.save()
         else:
-            hw.pdf_file = request.FILES['pdf_file']
+            pdf_data = make_homework_pdf(hw)
+            hw.pdf_file.save(f"{hw.title.replace(' ', '_')}.pdf", ContentFile(pdf_data))
             hw.save()
         messages.success(request, 'Homework created!')
         return redirect('homework_list')
