@@ -1,14 +1,21 @@
 {% extends 'main/base.html' %}
-{% block title %}SEARCH{% endblock %}
 {% block content %}
+{% load custom_filters %}
 
 <style>
+/* --- SAME FONT AS OTHER TEMPLATES --- */
+* {
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
 .shiny-text {
   position: relative;
   display: inline-block;
   overflow: hidden;
-  color: #004080;
-  font-weight: bold;
+  color: #000080;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.3px;
 }
 .shiny-text::before {
   content: "";
@@ -21,113 +28,137 @@
   animation: shine 4s infinite;
 }
 @keyframes shine {
- 0% { left: -50%; }
+  0% { left: -50%; }
   100% { left: 100%; }
 }
+
 .ranking-table {
     width: 100%;
     border-collapse: collapse;
     margin-top: 20px;
-    border-radius: 10px;
+    border-radius: 12px;
     overflow: hidden;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-}
-.ranking-table thead {
-    background: linear-gradient(to bottom, #004080, blue);
-    color: white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    background: #fff;
+    font-size: 14px;
 }
 .ranking-table th {
     text-align: left;
-    font-weight: bold;
-    border-bottom: 2px solid #fff;
-    padding: 12px 8px;
-    font-size: 0.9em;
+    font-weight: 700;
+    padding: 12px 10px;
+    background: #000080;
+    color: white;
+    letter-spacing: 0.3px;
+    font-size: 12px;
+    text-transform: uppercase;
 }
 .ranking-table td {
+    padding: 11px 10px;
+    color: #111;
+    font-weight: 600;
     border-bottom: 1px solid #eee;
-    padding: 12px 8px;
-    font-size: 0.9em;
-    font-weight: bolder;
+}
+.ranking-table tbody tr {
+    background: #fff;
 }
 .ranking-table tbody tr:nth-child(even) {
     background: #f8f9fa;
 }
-/* FINAL GRADE - beautiful font, colour comes from views.py */
-.final-grade {
-    font-size: 38px;
-    font-weight: 900;
-    font-family: 'Comic Sans MS', cursive;
-    transform: rotate(-5deg);
+.ranking-table tbody tr:hover {
+    background: #f0f4ff;
+}
+
+/* Performance colours - same logic as yours, just readable */
+.top-student {
+    background: #ffeaea !important;
+}
+.top-student td {
+    color: #c00000 !important;
+}
+.A-student {
+    background: #e6f7ea !important;
+}
+.A-student td {
+    color: #137333 !important;
+}
+.B-student {
+    background: #fff7e6 !important;
+}
+.B-student td {
+    color: #8a5a00 !important;
+}
+.empty-msg {
+    text-align: center;
+    padding: 30px 10px;
+    color: #666;
+    font-size: 15px;
+    font-weight: 600;
+}
+.badge {
     display: inline-block;
-    line-height: 1;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
 }
-/* EXAM GRADE - same beautiful font, smaller */
-.exam-grade {
-    font-family: 'Comic Sans MS', cursive;
-    font-size: 22px;
-    font-weight: 990;
-    transform: rotate(-5deg);
-    display: inline-block;
-    line-height: 1;
-}
-/* RESPONSIVE - phones */
-@media (max-width: 600px) {
-  .ranking-table th, .ranking-table td {
-    padding: 8px 5px !important;
-    font-size: 13px !important;
-  }
-  .final-grade {
-    font-size: 26px !important;
-  }
-  .exam-grade {
-    font-size: 18px !important;
-  }
-  h2 {
-    width: 100% !important;
-    font-size: 18px !important;
-  }
-}
-@media (max-width: 380px) {
-  .final-grade { font-size: 22px !important; }
-  .ranking-table { min-width: 360px; }
-}
+.badge-low { background: #ffeaea; color: #c00000; }
+.badge-high { background: #e6f7ea; color: #137333; }
+.badge-mid { background: #eef2ff; color: #000080; }
 </style>
 
-<form method="get" action="" style="margin-bottom: 20px;">
-  <input class="shiny-text" type="text" name="q" value="{{ query }}" placeholder="Search Name" style="background: white; padding: 14px; width: 100%; border: 2px solid white; border-radius: 16px; box-shadow: 0 2px 8px rgba(154,140,152,0.9)">
-</form>
+<h2 class="shiny-text">Ranking Performance</h2>
 
-{% if rsults %}
-    <h2 style="background: linear-gradient(to right, #004080, blue); color: white; width: 50%; box-shadow: 0 2px 8px rgba(154,140,152,0.9);"> {{ rsults.0.student_name }}</h2>
-
-  <!-- ONE TABLE ONLY - WRAPPED FOR RESPONSIVE SCROLL -->
-  <div style="overflow-x: auto; width: 100%; -webkit-overflow-scrolling: touch;">
-  <table class="ranking-table" style="width: 100%; min-width: 420px; margin-top: 10px;">
-    <thead>
-      <tr style="background: linear-gradient(to right, #004080, blue); color: white;">
-        <th style="border: 1px solid #ddd; padding: 8px;">EXAMINATION</th>
-        <th style="border: 1px solid #ddd; padding: 8px;">EXAM MARK</th>
-        <th style="border: 1px solid #ddd; padding: 8px;">EXAM GRADE</th>
-        <th style="border: 1px solid #ddd; padding: 8px;">FINAL GRADE</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for g in grouped_results %}
-        {% for paper in g.papers %}
+{% if ranking_data %}
+<table class="ranking-table">
+  <thead>
+    <tr>
+      <th>Ranking Performance</th>
+      <th>Student Name</th>
+      <th>Passed Tests</th>
+      <th>Student Average</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for student in ranking_data %}
+      {% if student.efficiency <= 50 %}
+        <tr class="top-student">
+      {% elif student.efficiency >= 70 %}
+        <tr class="A-student">
+      {% else %}
         <tr>
-          <td style="border: 1px solid #ddd; padding: 8px; background: #efebe4; color: black;">{{ paper.subject.name }}</td>
-          <td style="border: 1px solid #ddd; padding: 8px; background: #efebe4; color: {% if paper.student_mark < 50 %}red{% else %}black{% endif %};">{{ paper.student_mark }}%</td>
-          <td style="border: 1px solid #ddd; padding: 8px; background: #efebe4; text-align: center; color: {% if paper.student_mark < 50 %}red{% elif paper.student_mark >= 70 %}blue{% elif paper.student_mark >= 60 %}#004080{% else %}purple{% endif %};"><span class="exam-grade">{{ paper.paper_grade }}</span></td>
-          {% if forloop.first %}
-          <td rowspan="{{ g.rowspan }}" style="border: 1px solid #ddd; padding: 8px; background: #efebe4; text-align: center; vertical-align: middle;"><span class="final-grade" style="color: {{ g.final_color }}; text-shadow: 1px 1px 0 {{ g.final_color }};">{{ g.final_grade }}</span></td>
+      {% endif %}
+        <td>#{{ student.rank }}</td>
+        <td style="color:#000080">{{ student.student_name }}</td>
+        <td>{{ student.subjects_passed }}/{{ student.subjectspassed }}</td>
+        <td>
+          {% if student.efficiency <= 50 %}
+            <span class="badge badge-low">{{ student.efficiency|mask_account }}% • Needs Help</span>
+          {% elif student.efficiency >= 70 %}
+            <span class="badge badge-high">{{ student.efficiency|mask_account }}% • Excellent</span>
+          {% else %}
+            <span class="badge badge-mid">{{ student.efficiency|mask_account }}% • Good</span>
           {% endif %}
-        </tr>
-        {% endfor %}
-      {% endfor %}
-    </tbody>
-  </table>
-  </div>
-
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p class="empty-msg">No entries to rank yet.</p>
 {% endif %}
+
+<script>
+  const input = document.getElementById("search-input");
+  if(input){
+    input.addEventListener("input", function () {
+      const query = this.value;
+      fetch(`{% url 'f_search' %}?q=${encodeURIComponent(query)}`)
+        .then(response => response.text())
+        .then(html => {
+          document.getElementById("search-results").innerHTML = html;
+        });
+    });
+  }
+</script>
 
 {% endblock %}
