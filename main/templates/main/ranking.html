@@ -3,12 +3,19 @@
 {% load custom_filters %}
 
 <style>
+/* --- SAME FONT AS OTHER TEMPLATES --- */
+* {
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
 .shiny-text {
   position: relative;
   display: inline-block;
   overflow: hidden;
-  color: #004080;
-  font-weight: bold;
+  color: #000080;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.3px;
 }
 .shiny-text::before {
   content: "";
@@ -21,119 +28,137 @@
   animation: shine 4s infinite;
 }
 @keyframes shine {
- 0% { left: -50%; }
- 100% { left: 100%; }
+  0% { left: -50%; }
+  100% { left: 100%; }
 }
 
 .ranking-table {
     width: 100%;
     border-collapse: collapse;
     margin-top: 20px;
-    border-radius: 10px;
+    border-radius: 12px;
     overflow: hidden;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-}
-.ranking-table thead {
-    background: linear-gradient(to bottom, #004080, blue, blue);
-    color: white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    background: #fff;
+    font-size: 14px;
 }
 .ranking-table th {
     text-align: left;
-    margin: 0; /* fixed typo */
-    font-weight: bold;
-    border-bottom: 2px solid #fff;
-    padding: 12px 8px;
-    font-size: 0.9em;
+    font-weight: 700;
+    padding: 12px 10px;
+    background: #000080;
+    color: white;
+    letter-spacing: 0.3px;
+    font-size: 12px;
+    text-transform: uppercase;
 }
 .ranking-table td {
+    padding: 11px 10px;
+    color: #111;
+    font-weight: 600;
     border-bottom: 1px solid #eee;
-    padding: 12px 8px;
-    font-size: 0.9em;
-    font-weight: bolder;
 }
 .ranking-table tbody tr {
-    background: white;
+    background: #fff;
+}
+.ranking-table tbody tr:nth-child(even) {
+    background: #f8f9fa;
 }
 .ranking-table tbody tr:hover {
-    background: blue;
+    background: #f0f4ff;
 }
+
+/* Performance colours - same logic as yours, just readable */
 .top-student {
-    
-    color: blue;
-}    
+    background: #ffeaea !important;
+}
 .top-student td {
-    color: blue !important;
-}
-.B-student {
-    background: linear-gradient(135deg, #efebe4, #efebe4) !important;
-    color: #217b34;
-    font-weight: bold;
-}
-.B-student td {
-    color: #217b34 !important;
+    color: #c00000 !important;
 }
 .A-student {
-   
-    color: blue;
-    
+    background: #e6f7ea !important;
 }
 .A-student td {
-    color: blue !important;
+    color: #137333 !important;
 }
-</style> 
+.B-student {
+    background: #fff7e6 !important;
+}
+.B-student td {
+    color: #8a5a00 !important;
+}
+.empty-msg {
+    text-align: center;
+    padding: 30px 10px;
+    color: #666;
+    font-size: 15px;
+    font-weight: 600;
+}
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+}
+.badge-low { background: #ffeaea; color: #c00000; }
+.badge-high { background: #e6f7ea; color: #137333; }
+.badge-mid { background: #eef2ff; color: #000080; }
+</style>
+
+<h2 class="shiny-text">Ranking Performance</h2>
 
 {% if ranking_data %}
 <table class="ranking-table">
   <thead>
     <tr>
-      <th>RANKING PERFORMANCE</th>
-      <th>PASSED TESTS</th>
-      <th>STUDENT PERFORMANCE</th>
-    
-      <th>STUDENT NAME</th>
-      
-     
-    </tr>  
+      <th>Ranking Performance</th>
+      <th>Student Name</th>
+      <th>Passed Tests</th>
+      <th>Student Average</th>
+    </tr>
   </thead>
   <tbody>
-    {% for student in ranking_data %} <!-- fixed typo -->
-      {% if student.efficiency <= 50 %} <!-- only #1 gets special highlight -->
+    {% for student in ranking_data %}
+      {% if student.efficiency <= 50 %}
         <tr class="top-student">
-      
-      {% elif student.efficiency >= 70 %} <!-- only #1 gets special highlight -->
-        <tr class="A-student">    
+      {% elif student.efficiency >= 70 %}
+        <tr class="A-student">
       {% else %}
-      
         <tr>
       {% endif %}
-        <td style="color: blue;">{{ student.rank }}</td>
-        <td style="font-weight: bolder; color: blue;">{{ student.subjects_passed }}/{{ student.subjectspassed }}</td>
-        <td style="font-weight: bolder; color: blue;">{{ student.efficiency|mask_account }}%</td>
-      
-        <td style="font-weight: bolder; color: blue;">{{ student.student_name }}</td>
-        
-        
-        
+        <td>#{{ student.rank }}</td>
+        <td style="color:#000080">{{ student.student_name }}</td>
+        <td>{{ student.subjects_passed }}/{{ student.subjectspassed }}</td>
+        <td>
+          {% if student.efficiency <= 50 %}
+            <span class="badge badge-low">{{ student.efficiency|mask_account }}% • Needs Help</span>
+          {% elif student.efficiency >= 70 %}
+            <span class="badge badge-high">{{ student.efficiency|mask_account }}% • Excellent</span>
+          {% else %}
+            <span class="badge badge-mid">{{ student.efficiency|mask_account }}% • Good</span>
+          {% endif %}
+        </td>
       </tr>
     {% endfor %}
   </tbody>
 </table>
 {% else %}
-  <p style="text-align:center; padding: 40px; color: black;">No entries to rank yet.</p>
+  <p class="empty-msg">No entries to rank yet.</p>
 {% endif %}
 
 <script>
-  const input = document.getElementById("search-input"); // fixed
-  if(input){ // safety check so it doesn't crash if input doesn't exist
+  const input = document.getElementById("search-input");
+  if(input){
     input.addEventListener("input", function () {
       const query = this.value;
       fetch(`{% url 'f_search' %}?q=${encodeURIComponent(query)}`)
         .then(response => response.text())
         .then(html => {
-          document.getElementById("search-results").innerHTML = html; // fixed
+          document.getElementById("search-results").innerHTML = html;
         });
     });
   }
-</script> 
+</script>
 
 {% endblock %}
