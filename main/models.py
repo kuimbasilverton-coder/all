@@ -147,3 +147,64 @@ class Entry(models.Model):
 
     def __str__(self):
         return f'{self.student_name} - {self.subject.name} (Form {self.form_number})'
+        
+        
+        
+ # --- BOOKS / DOCUMENTS - FOR BOOKHUB SINGLE VIEW ---
+class Document(models.Model):
+    file = models.FileField(upload_to='books/')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        # Shows clean name in admin: textbook_Biology_2e.pdf
+        return str(self.file).split('/')[-1]
+
+    @property
+    def category(self):
+        # Auto-category from filename - no new field needed
+        name = str(self.file).lower()
+        if 'textbook' in name:
+            return 'textbook'
+        if 'novel' in name:
+            return 'novel'
+        if 'religious' in name or 'bible' in name:
+            return 'religious'
+        if 'health' in name or 'first_aid' in name:
+            return 'health'
+        if 'motivating' in name:
+            return 'motivating'
+        return 'textbook'
+
+# --- FIX FOR YOUR OTHER VIEWS - THEY USE THESE BUT THEY WERE MISSING ---
+class Video(models.Model):
+    title = models.CharField(max_length=200)
+    file = models.FileField(upload_to='videos/', blank=True, null=True)
+    url = models.URLField(blank=True)
+
+    def __str__(self):
+        return self.title
+
+class UploadedFile(models.Model):
+    file = models.FileField(upload_to='uploads/')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return str(self.file)
+        
+               
+class Homework(models.Model):
+    teacher = models.ForeignKey(User, on_delete=models.CASCADE, blank=True, null=True)
+    title = models.CharField(max_length=200)
+    subject = models.CharField(max_length=100, default="Mathematics")
+    grade = models.CharField(max_length=20, default="Form 1")
+    instructions = models.TextField(blank=True)
+    questions = models.TextField(blank=True)
+    due_date = models.DateField(blank=True, null=True)
+    pdf_file = models.FileField(upload_to='homeworks/', blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.title} - {self.subject} ({self.grade})"
+
+    class Meta:
+        ordering = ['-created_at']
