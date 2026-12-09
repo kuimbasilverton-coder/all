@@ -1,263 +1,47 @@
+
+{% extends 'main/base.html' %}
+{% block content %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>{% block title %}MATHEMATICS{% endblock %}</title>
 <style>
-  /* SAME FONT AS YOUR CATEGORIES - no Google, works offline */
-  *{box-sizing:border-box}
-  body{
-    margin:0;
-    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background:#efebe4;
-    min-height:100vh;
-    display:flex;
-    flex-direction:column;
-    padding-top:80px;
-  }
+.shiny-text {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  color: #004080;
+  font-weight: bold;
+}
 
-  /* TOP NAV - SAME STYLE AS YOUR CATS: ONE LINE, NO BREAKS, SCROLL IF NEEDED */
-  .topnav{
-    position:fixed; top:0; left:0; width:100%;
-    background:linear-gradient(to bottom, #004080);
-    display:flex; align-items:center;
-    height:80px; z-index:1000;
-    box-shadow:0 4px 12px rgba(0,0,0,0.35);
-    padding:0 8px;
-  }
-  .brand{
-    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    color:#fff; font-weight:bold; font-size:18px;
-    text-decoration:none; white-space:nowrap;
-    padding:0 10px; flex-shrink:0;
-  }
-  .nav-links{
-    display:flex; gap:8px;
-    overflow-x:auto; white-space:nowrap;
-    scrollbar-width:none; -ms-overflow-style:none;
-    flex:1; padding:4px 0;
-  }
-  .nav-links::-webkit-scrollbar{display:none}
-  .nav-btn{
-    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    display:flex; flex-direction:column; align-items:center; gap:2px;
-    white-space:nowrap; /* SAME AS CATS - NO BREAKS */
-    color:#fff; text-decoration:none;
-    font-size:12px; font-weight:bold; background: black;
-    border-radius:10px; padding:6px 10px;
-    box-shadow:0 2px 8px rgba(0,0,0,0.25);
-    flex-shrink:0; /* never squash */
-    transition:all .2s;
-  }
-  .nav-btn .icon{font-size:20px; line-height:1}
-  .nav-btn .label{font-size:11px; line-height:1; white-space:nowrap}
-  .nav-btn:hover{transform:scale(1.05); background:rgba(255,255,255,.15)}
-  .nav-btn.active{background:#fff !important; color:blue !important}
-  .nav-btn.active .label{color:blue !important}
+.shiny-text::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255,255,255,0.9), transparent);
+  animation: shine 4s infinite;
+}
 
-  .user-chip{
-    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    white-space:nowrap; flex-shrink:0;
-    background:white; color:blue; border-radius:999px;
-    padding:6px 12px; font-size:13px; font-weight:bold; text-decoration:none;
-  }
-
-  .container{
-    padding:20px 16px; flex:1; width:100%; max-width:1100px; margin:0 auto;
-    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  }
-  .bottomnav{
-    position:fixed; bottom:0; left:0; width:100%; height: 75px;
-    background:#efebe4; box-s
-    hadow:0 -4px 20px rgba(0,0,0,.12);
-    padding:8px 8px calc(8px + env(safe-area-inset-bottom));
-    z-index:1000;
-  }
-  .bottomnav-inner{
-    max-width:520px; margin:0 auto;
-    display:flex; justify-content:space-around; align-items:center; gap:4px;
-  }
-  .bottomnav a, .bottomnav button{
-    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    display:flex; flex-direction:column; align-items:center; gap:2px;
-    white-space:nowrap; flex-shrink:0;
-    text-decoration:none; color:white; background:black; border:none;
-    font-size:11px; font-weight:bold; padding:6px 10px; border-radius:14px; cursor:pointer;
-  }
-  .bottomnav a span, .bottomnav button span{font-size:20px; line-height:1}
-  .bottomnav a.active{background:#004080; color:#fff}
-  /* FOLLOW BUTTON - CUTE CENTER BUTTON */
-  .follow-btn{
-    background:linear-gradient(#000080, blue) !important;
-    color:white !important;
-    width:54px; height:54px; border-radius:20% !important;
-    margin-top:-28px;
-    box-shadow:0 8px 20px rgba(0,0,128,.4);
-    border:3px solid black !important;
-    font-size:11px !important;
-  }
-  .follow-btn span{font-size:22px !important}
-
-  /* FOLLOW SHEET - SLIDES UP LIKE PRO APPS */
-  .sheet-bg{
-    display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:2000;
-  }
-  .sheet{
-    position:absolute; bottom:0; left:0; width:100%;
-    background:#fff; border-radius:24px 24px 0 0;
-    padding:14px 16px calc(20px + env(safe-area-inset-bottom));
-    animation:slideUp .25s ease;
-    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  }
-  @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
-  .sheet-handle{width:44px; height:5px; background:#ddd; border-radius:99px; margin:0 auto 14px}
-  .sheet h3{font-size:17px; text-align:center; margin:0 0 4px}
-  .sheet p{text-align:center; color:#777; font-size:13px; margin:0 0 16px}
-  .social-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
-  .social{
-    display:flex; align-items:center; gap:10px;
-    padding:13px 12px; border-radius:16px; text-decoration:none; color:#000;
-    background:#f6f6f8; font-weight:bold; font-size:14px;
-  }
-  .social i{
-    width:38px; height:38px; border-radius:12px; display:grid; place-items:center;
-    font-style:normal; font-size:19px; color:#fff; flex-shrink:0;
-  }
-  .social small{display:block; font-weight:500; color:#777; font-size:11px}
-  .sheet-close{width:100%; margin-top:14px; padding:12px; border-radius:99px; border:none; background:#111; color:#fff; font-weight:bold; font-size:14px;}
-
-  .footer{
-    background:#fff; color:#004080; text-align:center;
-    padding:16px 0; font-size:0.98em; border-top:1px solid #9a8c98;
-    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  }
-  .shiny-text{
-    position:relative; display:inline-block; overflow:hidden;
-    color:#004080; font-weight:bold;
-  }
-  .shiny-text::before{
-    content:""; position:absolute; top:0; left:-100%;
-    width:50%; height:100%;
-    background:linear-gradient(120deg, transparent, rgba(255,255,255,0.9), transparent);
-    animation:shine 4s infinite;
-  }
-  @keyframes shine{0%{left:-50%}100%{left:100%}}
-
-  /* PHONE - SAME FONT, STILL ONE LINE, SCROLLS SIDEWAYS LIKE YOUR CATS */
-  @media(max-width:640px){
-    body{padding-top:70px; padding-bottom:76px}
-    .topnav{height:70px}
-    .brand{font-size:16px; padding:0 6px}
-    .nav-btn{min-width:58px; padding:5px 7px}
-    .nav-btn .icon{font-size:19px}
-    .nav-btn .label{font-size:10px}
-    .container{padding:14px 10px}
-    .bottomnav{
-      display:flex; position:fixed; bottom:0; left:0; width:100%;
-      background:#efebe4; box-shadow:0 -4px 12px rgba(0,0,0,.1);
-      overflow-x:auto; white-space:nowrap; scrollbar-width:none;
-      padding:6px; z-index:1000; gap:6px;
-    }
-    .bottomnav::-webkit-scrollbar{display:none}
-    .bottomnav a{
-      font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      display:flex; flex-direction:column; align-items:center;
-      white-space:nowrap; flex-shrink:0;
-      text-decoration:none; color:#333; font-size:11px; font-weight:bold;
-      padding:6px 12px; border-radius:10px;
-    }
-    .bottomnav a.active{background:black; color:#fff}
-    .bottomnav span{font-size:19px; line-height:1}
-  }
-  @media(min-width:641px){ .bottomnav{display:none} }
+@keyframes shine {
+  0% { left: -50%; }
+  100% { left: 100%; }
+}
 </style>
-</head>
-<body>
 
-<nav class="topnav">
-  <div class="nav-links">
-    {% if user.is_authenticated %}<a class="user-chip" href="/results/"><i>{{ user.username|first|upper }}</i><span></span></a>
-    {% else %}<a class="btn btn-green" href="/accounts/login/" style="padding:9px 14px">Login</a>{% endif %}
-    <a href="/books/" class="nav-btn"><span class="icon"></span><span class="label">DOWNOLOAD BOOKS</span></a>
-    <a href="/homework/" class="nav-btn"><span class="icon"></span><span class="label">DOWNLOAD HOMEWORKS</span></a>
-    <a href="/results/" class="nav-btn"><span class="icon"></span><span class="label">SEARCH RESULTS</span></a>
-    <a href="/renk/" class="nav-btn"><span class="icon"></span><span class="label">VIEW TOP400S</span></a>
-    <a href="/rnk/" class="nav-btn"><span class="icon"></span><span class="label">VIEW TOP10S</span></a>
-    <a href="/friends/" class="nav-btn"><span class="icon"></span><span class="label">CHECK ACCOUNTS</span></a>
-  </div>
-</nav>
+<h2 class="shiny-text">Search name </h2>
 
-<div class="container">
-  {% block content %}{% endblock %}
-</div>
 
-{% for school in schools %}
-<div class="footer">&copy; {{ now.year }} {{ school.name }} elearning site. All Rights Reserved</div>
-{% endfor %}
+<form id="pdf-search-form" method="get" action="{% url 'search_results' %}" style="margin-bottom: 20px;">
+  <input id="search-input" class="shiny-text" type="text" name="q" value="{{ query }}" placeholder="Search Name" 
+         style="padding: 14px; width: 99%; border: 2px solid white; border-radius: 16px; box-shadow: 0 2px 8px rgba(154,140,152,0.9);">
+</form>  
 
-<!-- ===== FIXED: BOTTOM NAV WAS MISSING, NOW ADDED ===== -->
-<nav class="bottomnav">
-  <div class="bottomnav-inner">
-    
-    <button type="button" class="follow-btn" onclick="openFollow()"><span>️️P</span>policy</button>
-    <button type="button" class="follow-btn" onclick="openFollow()"><span>f</span>follow</button>
-    <button type="button" class="follow-btn" onclick="openFollow()"><span>i</span>info</button>
-    
-    
-  </div>
-</nav>
 
-<!-- FOLLOW US SHEET -->
-<div class="sheet-bg" id="followSheet" onclick="if(event.target===this) closeFollow()">
-  <div class="sheet">
-    <div class="sheet-handle"></div>
-    <h3>Follow Us ❤️</h3>
-    <p>Join 10k+ students learning Maths for free</p>
 
-    <div class="social-grid">
-      <a class="social" href="https://instagram.com/YOUR_USERNAME" target="_blank">
-        <i style="background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)">📸</i>
-        <span>Instagram<small>@yourname</small></span>
-      </a>
-      <a class="social" href="https://tiktok.com/@Silver" target="_blank">
-        <i style="background:#000">🎵</i>
-        <span>TikTok<small>@yourname</small></span>
-      </a>
-      <a class="social" href="https://wa.me/263785347452" target="_blank">
-        <i style="background:#25D366">💬</i>
-        <span>WhatsApp<small>Chat with us</small></span>
-      </a>
-      <a class="social" href="https://facebook.com/YOUR_PAGE" target="_blank">
-        <i style="background:#1877F2">f</i>
-        <span>Facebook<small>Like our page</small></span>
-      </a>
-      <a class="social" href="https://youtube.com/@Ghosts" target="_blank">
-        <i style="background:#FF0000">▶</i>
-        <span>YouTube<small>Watch lessons</small></span>
-      </a>
-      <a class="social" href="https://t.me/Ghosts" target="_blank">
-        <i style="background:#229ED9">✈️</i>
-        <span>Telegram<small>Free PDFs daily</small></span>
-      </a>
-    </div>
 
-    <button class="sheet-close" onclick="closeFollow()">Close</button>
-  </div>
-</div>
 
-<script>
-  function openFollow(){ document.getElementById('followSheet').style.display='block'; }
-  function closeFollow(){ document.getElementById('followSheet').style.display='none'; }
 
-  // Same active logic as before, but with your font - no break
-  document.addEventListener('DOMContentLoaded', () => {
-    var path = window.location.pathname;
-    document.querySelectorAll('.nav-btn, .bottomnav a').forEach(function(l){
-      if(l.getAttribute('href') === path) l.classList.add('active');
-    });
-  });
-</script>
-</body>
-</html>
+
+
+
+{% endblock %}
