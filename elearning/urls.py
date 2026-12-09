@@ -18,6 +18,9 @@ urlpatterns = [
     path('pdfss/', views.serch_pdfs, name='pdf_serch'),
     path('dfs/', views.search_dfs, name='df_search'),
     path('fs/', views.search_fs, name='f_search'),
+    path('books/', views.books_view, name='books'),
+    path('homework/', views.homework_list, name='homework_list'),
+    path('homework/create/', views.create_homework, name='create_homework'),
 
     # Results / ranking / search / marks
     path('results/', views.results, name='results'),
