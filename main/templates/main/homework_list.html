@@ -1,0 +1,22 @@
+{% extends 'main/base.html' %}
+{% block content %}
+<h2 style="color:#004080">Homework</h2>
+{% if user.is_authenticated %}<a href="/admin/" style="display:block;background:#000080;color:#fff;text-align:center;padding:14px;border-radius:99px;text-decoration:none;font-weight:bold;margin-bottom:14px">+ Create New Homework</a>{% endif %}
+
+{% for hw in homeworks %}
+<div style="background:#fff;padding:14px;border-radius:14px;margin-bottom:10px">
+  <b>{{ hw.title }}</b><br>
+  <small>{{ hw.subject }} • {{ hw.grade }} • Due: {{ hw.due_date }} • By {{ hw.teacher.username }}</small>
+  <p>{{ hw.instructions|truncatechars:100 }}</p>
+
+  {% if hw.pdf_file %}
+  <!-- THIS DOWNLOADS STRAIGHT TO STORAGE -->
+  <a href="{{ hw.pdf_file.url }}" download="{{ hw.title }}.pdf"
+     style="display:block;background:#111;color:#fff;text-align:center;padding:12px;border-radius:8px;text-decoration:none;font-weight:bold">
+     ⬇ Download to Phone
+  </a>
+  <small style="color:#777">Saved as: {{ hw.title }}.pdf • Tap once, check Downloads folder</small>
+  {% endif %}
+</div>
+{% empty %}<p>No homework yet.</p>{% endfor %}
+{% endblock %}
